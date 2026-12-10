@@ -42,7 +42,7 @@ const results = [];
 for (const version of versions) {
   const tag = `dsh-prompt-assist-verify:${version.replace(/[^0-9A-Za-z.-]/g, '-')}`;
   const nodeImage = value('--node-image', nodeImages[version]
-    ?? (version.startsWith('0.2.2-alpha.') ? 'node:24-bookworm-slim' : defaultNodeImage));
+    ?? (version.startsWith('0.2.2-alpha.') || version.startsWith('0.2.3-') ? 'node:24-bookworm-slim' : defaultNodeImage));
   const artifacts = resolve(here, 'artifacts', version);
   mkdirSync(artifacts, { recursive: true });
 
