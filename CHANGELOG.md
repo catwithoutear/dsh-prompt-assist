@@ -4,6 +4,24 @@ All notable changes to this plugin are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.3.12] - 2026-12-10
+
+Adds verified compatibility support for DeepSeek Harness `0.2.3-alpha.4` while keeping existing 0.2.1 and 0.2.2 support intact.
+
+### Added
+
+- **DSH `0.2.3-alpha.4` compatibility (packaging & verification).** Added `0.2.3-alpha.4` (on `node:24-bookworm-slim`) to `verification/dsh-versions.json`, `verification/run.mjs`, and `test/version-matrix.test.js`, and verified the full Docker + Playwright matrix against `0.2.3-alpha.4`.
+
+### Changed
+
+- **Supported DSH range and peer ranges (packaging & docs).** Extended `engines.dsh` to `>=0.2.1-rc.3 <0.2.2-alpha.0 || >=0.2.2-alpha.2 <0.2.3-0 || >=0.2.3-alpha.4 <0.2.4-0` and widened `@deepseek-ai/dsh-typert-protocol` (`^0.2.3-alpha.4`) and `@deepseek-ai/schemastery` (`^3.20.0-alpha.3`) peer/dev ranges, with matching updates in `README.md` and `README_ZH.md`. Existing DSH 0.2.1/0.2.2 profiles require no action; users upgrading to DSH `0.2.3-alpha.4` should run Node.js `>=24.22.3` as required by that DSH build.
+
+### Upgrade note
+
+Reinstall or update the plugin package when moving to DSH `0.2.3-alpha.4` (which requires Node.js `>=24.22.3`) and restart DSH if the plugin manager marks the update as restart-required, then refresh the page. No `Config` schema, RPC contract, or prompt bytes changed from 1.3.11; existing 0.2.1/0.2.2 installs need no manual migration.
+
+Versioning: patch — no `Config` schema, RPC contract, or runtime source changed; only DSH `0.2.3-alpha.4` compatibility metadata and verification coverage were added.
+
 ## [1.3.11] - 2026-11-18
 
 The plugin no longer pins its own copy of the DSH typert-protocol package, so the running DSH supplies the matching protocol and the Host half keeps activating on DSH builds released after the protocol gained a new API.
