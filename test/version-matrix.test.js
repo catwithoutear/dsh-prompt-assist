@@ -71,4 +71,5 @@ test('repository version matrix is internally consistent', () => {
   const result = spawnSync(process.execPath, [script, '--offline'], { cwd: root, encoding: 'utf8' });
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   assert.match(result.stdout, /0\.2\.2-alpha\.2/);
+  assert.match(result.stdout, /0\.2\.3-alpha\.4/);
 });
