@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Context } from '@deepseek-ai/cordis';
-import { PromptAssist, inject, Config } from '../src/index.js';
+import { PromptAssist, apply, inject, Config } from '../src/index.js';
 import { initialState, wireEndSeq, DEFAULT_DIRECTION_ID, DEFAULT_STYLE_ID, readVolatile } from '../src/core.js';
 import { createPreviewController } from '../src/preview-state.js';
 import { PUBLISHED_1308 } from './fixtures/published-1308.mjs';
@@ -596,4 +596,89 @@ test('a configured but unavailable auxiliary route is reported instead of fallin
     assert.equal(continued.status, 'unavailable');
     assert.equal(continued.reason, 'model-unavailable');
   } finally { await f.ctx.fiber.dispose(); }
+});
+
+test('DSH 0.3.0-rc.1: apply() awaits projection handle and reads modelSelection via getProjections without deprecated stateOf', async () => {
+  const ctx = new Context();
+  const state = { ...initialState(), eligible: true, endSeq: 9,
+    recent: [{ role: 'user', text: '检查 0.3.0-rc.1 兼容' }, { role: 'assistant', text: '投影句柄已就绪' }] };
+  const agent = { id: 'session-030', status: 'idle', inbox: { nextTurn: [], nextStep: [] }, session: { id: 'session-030' } };
+  const calls = [];
+  let handleReads = 0;
+  let getProjectionsReads = 0;
+  ctx.provide('agents', { get: id => id === agent.id ? agent : undefined });
+  ctx.provide('typert', { register() {} });
+  ctx.provide('sessionProjections', {
+    async register(def) {
+      assert.equal(def.key, 'localPromptAssist');
+      return {
+        async dispose() {},
+        stateOf(s) {
+          assert.equal(s, agent.session);
+          handleReads += 1;
+          return state;
+        },
+      };
+    },
+    getProjections(s, keys) {
+      assert.equal(s, agent.session);
+      assert.deepEqual(keys, ['modelSelection']);
+      getProjectionsReads += 1;
+      return { values: { modelSelection: { lastUsed: null, next: { provider: 'dsh030-provider', model: 'dsh030-model' } } } };
+    },
+    stateOf() {
+      throw new Error('deprecated sessionProjections.stateOf must not be called on DSH 0.2.3+ / 0.3.0-rc.1');
+    },
+  });
+  ctx.provide('llm', {
+    resolveModelInfo: async () => ({ reasoning: { efforts: [{ id: 'low' }] } }),
+    stream(options) { calls.push(options); return answer(options); },
+    listProviders: () => [],
+    listModels: async () => [],
+  });
+  try {
+    await apply(ctx, {});
+    const predicted = await ctx.localPromptAssist.predict({ sessionId: agent.id, endSeq: 9 });
+    assert.equal(predicted.status, 'ready');
+    assert.equal(predicted.text, '请帮我运行这些测试。');
+    assert.equal(calls[0].provider, 'dsh030-provider');
+    assert.equal(calls[0].model, 'dsh030-model');
+    assert(handleReads > 0);
+    assert(getProjectionsReads > 0);
+  } finally {
+    await ctx.fiber.dispose();
+  }
+});
+
+test('legacy DSH 0.2.1/0.2.2 fallback: apply() keeps using stateOf when register returns no handle and getProjections is absent', async () => {
+  const ctx = new Context();
+  const state = { ...initialState(), eligible: true, endSeq: 5,
+    recent: [{ role: 'user', text: '旧宿主回退' }, { role: 'assistant', text: '正常响应' }] };
+  const agent = { id: 'session-021', status: 'idle', inbox: { nextTurn: [], nextStep: [] }, session: { id: 'session-021' } };
+  let stateOfReads = 0;
+  ctx.provide('agents', { get: id => id === agent.id ? agent : undefined });
+  ctx.provide('typert', { register() {} });
+  ctx.provide('sessionProjections', {
+    register() { return () => {}; },
+    stateOf(_s, key) {
+      stateOfReads += 1;
+      return key === 'localPromptAssist'
+        ? state
+        : { next: { provider: 'legacy-provider', model: 'legacy-model' } };
+    },
+  });
+  ctx.provide('llm', {
+    resolveModelInfo: async () => ({ reasoning: { efforts: [{ id: 'low' }] } }),
+    stream: answer,
+    listProviders: () => [],
+    listModels: async () => [],
+  });
+  try {
+    await apply(ctx, {});
+    const predicted = await ctx.localPromptAssist.predict({ sessionId: agent.id, endSeq: 5 });
+    assert.equal(predicted.status, 'ready');
+    assert(stateOfReads > 0);
+  } finally {
+    await ctx.fiber.dispose();
+  }
 });

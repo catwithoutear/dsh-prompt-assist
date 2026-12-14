@@ -4,6 +4,30 @@ All notable changes to this plugin are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-13
+
+Adds verified compatibility support for DeepSeek Harness `0.3.0-rc.1`, migrates Host session projection reads off the deprecated `sessionProjections.stateOf` facade, and upgrades scheduled DSH version tracking into an automated Docker + Playwright verification and Pull Request pipeline.
+
+### Added
+
+- **DSH `0.3.0-rc.1` compatibility (Host, packaging & verification).** Added `0.3.0-rc.1` (on `node:24-bookworm-slim`) to `verification/dsh-versions.json` and `test/version-matrix.test.js`, and verified the full Playwright web suite (composer overlay, continuation, optimization, `↑/↓` prompt history alongside DSH 0.3.0's native composer history, per-session strategy tab, settings, and live plugin disable/enable) against `@deepseek-ai/dsh@0.3.0-rc.1`.
+- **Automated DSH upstream sync and Pull Request workflow (verification & CI).** Added `verification/sync-dsh-version.mjs` and upgraded `.github/workflows/dsh-version-watch.yml` (6-hourly schedule plus manual dispatch) to automatically align `engines.dsh`, peer ranges, `verification/dsh-versions.json`, and README compatibility lines, run the Docker + Playwright verification container against newly published `@deepseek-ai/dsh` releases, and open/update a ready-to-merge Pull Request when green (or attach packaged `docs/upgrade-guide` diagnostics to the tracking issue when breaking Host changes require manual adaptation).
+
+### Fixed
+
+- **Host logs emitted `sessionProjections.stateOf(...) is deprecated` warnings on DSH `0.2.3-alpha.4` and `0.3.0-rc.1` (Host service).** `apply()` now awaits the `ProjectionHandle` returned by `ctx.sessionProjections.register(...)` (`handle.stateOf(session)`) for `localPromptAssist` and reads `modelSelection` through `ctx.sessionProjections.getProjections(session, ['modelSelection'])`, while keeping automatic fallback to `stateOf` on DSH `0.2.1` and `0.2.2`. Affected versions: `1.3.12` on DSH `0.2.3-alpha.4`+.
+- **Candidate DSH `0.3.x` dispatches fell back to the Node 22 container image (verification & CI).** Updated `verification/run.mjs` and `.github/workflows/verify.yml` so any DSH `>=0.2.3` / `>=0.3.0` version automatically selects `node:24-bookworm-slim` even before it is added to `nodeImages`.
+
+### Changed
+
+- **Supported DSH range and peer ranges (packaging & docs).** Extended `engines.dsh` to `>=0.2.1-rc.3 <0.2.2-alpha.0 || >=0.2.2-alpha.2 <0.2.3-0 || >=0.2.3-alpha.4 <0.2.4-0 || >=0.3.0-rc.1 <0.3.1-0` and widened `@deepseek-ai/dsh-typert-protocol` (`^0.3.0-rc.1`) and `@deepseek-ai/schemastery` (`^3.20.0`) peer/dev ranges, with matching updates in `README.md` and `README_ZH.md`. Existing DSH 0.2.1/0.2.2/0.2.3 profiles require no migration; users running DSH `0.3.0-rc.1` must run Node.js `^24.22.3 || >=26.13.1` as required by DSH.
+
+### Upgrade note
+
+Reinstall or update `@catwithoutear/dsh-prompt-assist` to `1.4.0` when upgrading DSH to `0.3.0-rc.1` (Node.js `^24.22.3 || >=26.13.1`), restart DSH if the plugin manager marks the Host replacement as restart-required so the updated Host projection reader loads, and refresh the browser page. No `Config` schema, RPC contract, or prompt bytes changed from `1.3.12`.
+
+Versioning: minor — adds support for a new DSH minor release line (`0.3.x`) per the repository release policy while keeping backwards compatibility across `0.2.1`–`0.2.3`.
+
 ## [1.3.12] - 2026-12-10
 
 Adds verified compatibility support for DeepSeek Harness `0.2.3-alpha.4` while keeping existing 0.2.1 and 0.2.2 support intact.
