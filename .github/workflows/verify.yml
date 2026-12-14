@@ -66,10 +66,17 @@ jobs:
             // Host packages to pin back per version; the image build passes this to
             // verification/pin-dsh-deps.mjs so a floating pre-release cannot break it.
             const pins = doc.pins || {};
+            const needsNode24 = version => {
+              if (version.startsWith("0.2.2-alpha.")) return true;
+              const m = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
+              if (!m) return false;
+              const [major, minor, patch] = [Number(m[1]), Number(m[2]), Number(m[3])];
+              return major > 0 || minor >= 3 || (minor === 2 && patch >= 3);
+            };
             const include = versions.map(version => ({
               dsh: version,
               nodeImage: nodeImages[version]
-                || (version.startsWith("0.2.2-alpha.") ? "node:24-bookworm-slim" : defaultNodeImage),
+                || (needsNode24(version) ? "node:24-bookworm-slim" : defaultNodeImage),
               pins: pins[version] ? JSON.stringify(pins[version]) : "",
             }));
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify({ include })}\n`);

@@ -41,8 +41,11 @@ const results = [];
 
 for (const version of versions) {
   const tag = `dsh-prompt-assist-verify:${version.replace(/[^0-9A-Za-z.-]/g, '-')}`;
+  const parsed = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
+  const needsNode24 = version.startsWith('0.2.2-alpha.')
+    || (parsed && (Number(parsed[1]) > 0 || Number(parsed[2]) >= 3 || (Number(parsed[2]) === 2 && Number(parsed[3]) >= 3)));
   const nodeImage = value('--node-image', nodeImages[version]
-    ?? (version.startsWith('0.2.2-alpha.') || version.startsWith('0.2.3-') ? 'node:24-bookworm-slim' : defaultNodeImage));
+    ?? (needsNode24 ? 'node:24-bookworm-slim' : defaultNodeImage));
   const artifacts = resolve(here, 'artifacts', version);
   mkdirSync(artifacts, { recursive: true });
 

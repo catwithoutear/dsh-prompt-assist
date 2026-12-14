@@ -76,13 +76,13 @@ function abortable(promise, signal) {
 }
 
 export class PromptAssist extends TypertRemoteService {
-  constructor(ctx, config = {}) {
+  constructor(ctx, config = {}, options = {}) {
     super(ctx, 'localPromptAssist');
     for (const initialize of remoteInitializers) initialize.call(this);
     this.config = config;
     // Keep mutable data behind one shared reference: Cordis rebinds this.ctx on RPC.
     this.runtime = { cache: new Map(), jobs: new Set(), draft: new Map(),
-      optimize: new Map(), models: undefined, disposed: false };
+      optimize: new Map(), models: undefined, projectionHandle: options.projectionHandle, disposed: false };
     ctx.effect(() => async () => {
       this.runtime.disposed = true;
       for (const item of this.runtime.cache.values()) item.controller.abort();
@@ -121,9 +121,25 @@ export class PromptAssist extends TypertRemoteService {
     try { return service.currentSelection(); } catch { return undefined; }
   }
 
+  /** Read the plugin's own session projection via its awaited handle on DSH 0.2.3+ (fallback for 0.2.1/0.2.2). */
+  projectionStateOf(session) {
+    const handle = this.runtime.projectionHandle;
+    if (handle && typeof handle.stateOf === 'function') return handle.stateOf(session);
+    return this.ctx.sessionProjections.stateOf(session, PROJECTION);
+  }
+
+  /** Read the session's live model selection via getProjections on DSH 0.2.3+ without deprecated stateOf warnings. */
+  modelSelectionOf(session) {
+    const projections = this.ctx.sessionProjections;
+    if (typeof projections.getProjections === 'function') {
+      return projections.getProjections(session, ['modelSelection'])?.values?.modelSelection;
+    }
+    return projections.stateOf(session, 'modelSelection');
+  }
+
   /** Resolve the effective model route and its cheapest supported reasoning effort. */
   async route(kind, session, signal) {
-    const selection = this.ctx.sessionProjections.stateOf(session, 'modelSelection');
+    const selection = this.modelSelectionOf(session);
     const route = routeOf(this.config, selection, session, this.defaultSelection());
     if (!route.provider || !route.model) return { error: 'no-model' };
     let info;
@@ -158,9 +174,9 @@ export class PromptAssist extends TypertRemoteService {
     const agent = ctx.agents.get(request.sessionId);
     if (!agent || runtime.disposed || signal?.aborted) return { status: 'unavailable', text: '' };
     const session = agent.session;
-    const state = ctx.sessionProjections.stateOf(session, PROJECTION);
+    const state = this.projectionStateOf(session);
     const current = () => {
-      const now = ctx.sessionProjections.stateOf(session, PROJECTION);
+      const now = this.projectionStateOf(session);
       return ctx.agents.get(agent.id) === agent && agent.status === 'idle'
         && now?.eligible && now.openTurn === null && wireEndSeq(now.endSeq) === request.endSeq
         && !agent.inbox.nextTurn.length && !agent.inbox.nextStep.length;
@@ -169,7 +185,7 @@ export class PromptAssist extends TypertRemoteService {
     const selection = resolveSelection(this.config, request.sessionId);
     if (selection.error) return { status: 'unavailable', text: '' };
     const identity = fragmentIdentity(selection.direction, selection.style);
-    const route = routeOf(this.config, ctx.sessionProjections.stateOf(session, 'modelSelection'), session,
+    const route = routeOf(this.config, this.modelSelectionOf(session), session,
       this.defaultSelection());
     if (!route.provider || !route.model) return { status: 'unavailable', text: '' };
     const key = JSON.stringify([request.endSeq, route.provider, route.model, identity]);
@@ -209,7 +225,7 @@ export class PromptAssist extends TypertRemoteService {
               finished = true;
             }
           }
-          const nextRoute = routeOf(this.config, ctx.sessionProjections.stateOf(session, 'modelSelection'), session,
+          const nextRoute = routeOf(this.config, this.modelSelectionOf(session), session,
             this.defaultSelection());
           const nextSelection = resolveSelection(this.config, request.sessionId);
           if (!current() || owned.controller.signal.aborted
@@ -259,14 +275,14 @@ export class PromptAssist extends TypertRemoteService {
     const agent = ctx.agents.get(request.sessionId);
     if (!agent || runtime.disposed) return reasonResult('unavailable', 'stale');
     const session = agent.session;
-    const state = ctx.sessionProjections.stateOf(session, PROJECTION);
+    const state = this.projectionStateOf(session);
     if (agent.status !== 'idle' || wireEndSeq(state?.endSeq) !== request.endSeq || state.openTurn !== null) {
       return reasonResult('stale', 'stale');
     }
     const running = controllerFor(signal, 30000);
     const entry = this.start(runtime.draft, agent, running);
     const current = () => ctx.agents.get(agent.id) === agent
-      && ctx.sessionProjections.stateOf(session, PROJECTION)?.endSeq === request.endSeq;
+      && this.projectionStateOf(session)?.endSeq === request.endSeq;
     const promise = (async () => {
       try {
         const route = await this.route('continue', session, entry.controller.signal);
@@ -290,7 +306,7 @@ export class PromptAssist extends TypertRemoteService {
           }
         }
         if (!current()) return reasonResult('stale', 'stale');
-        const nextRoute = routeOf(this.config, ctx.sessionProjections.stateOf(session, 'modelSelection'), session,
+        const nextRoute = routeOf(this.config, this.modelSelectionOf(session), session,
           this.defaultSelection());
         if (nextRoute.provider !== route.provider || nextRoute.model !== route.model) {
           return reasonResult('stale', 'stale');
@@ -317,7 +333,7 @@ export class PromptAssist extends TypertRemoteService {
     const agent = ctx.agents.get(request.sessionId);
     if (!agent || runtime.disposed) return optimizeResult('unavailable', 'stale');
     const session = agent.session;
-    const state = ctx.sessionProjections.stateOf(session, PROJECTION);
+    const state = this.projectionStateOf(session);
     if (state && wireEndSeq(state.endSeq) !== request.endSeq) return optimizeResult('stale', 'stale');
     const entry = this.start(runtime.optimize, agent, controllerFor(signal, 60000));
     const promise = (async () => {
@@ -344,7 +360,7 @@ export class PromptAssist extends TypertRemoteService {
         }
         if (entry.controller.signal.aborted) return optimizeResult('stale', 'stale');
         if (!finished) return optimizeResult('unavailable', 'empty');
-        const nextRoute = routeOf(this.config, ctx.sessionProjections.stateOf(session, 'modelSelection'), session,
+        const nextRoute = routeOf(this.config, this.modelSelectionOf(session), session,
           this.defaultSelection());
         if (nextRoute.provider !== route.provider || nextRoute.model !== route.model) {
           return optimizeResult('stale', 'stale');
@@ -415,11 +431,13 @@ remoteMethod(PromptAssist.prototype.continueDraft, 'continueDraft', { session: r
 remoteMethod(PromptAssist.prototype.optimize, 'optimize', { session: request => request.sessionId });
 remoteMethod(PromptAssist.prototype.listModels, 'listModels');
 
-export function apply(ctx, config = {}) {
-  ctx.sessionProjections.register({ key: PROJECTION, stateVersion: 1, stateSchema: PreviewState,
+export async function apply(ctx, config = {}) {
+  const registration = ctx.sessionProjections.register({ key: PROJECTION, stateVersion: 1, stateSchema: PreviewState,
     init: initialState, apply: fold, wire: { viewSchema: PreviewView, view: viewOf } });
-  new PromptAssist(ctx, config);
+  const service = new PromptAssist(ctx, config);
   ctx.typert.register({ package: PACKAGE, face: 'host', schemas: [],
     model: { services: [], events: [], objects: [] },
     invocations: [descriptor, continueDescriptor, optimizeDescriptor, modelsDescriptor] });
+  const handle = await registration;
+  if (handle && typeof handle.stateOf === 'function') service.runtime.projectionHandle = handle;
 }

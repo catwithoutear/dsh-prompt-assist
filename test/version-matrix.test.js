@@ -72,4 +72,5 @@ test('repository version matrix is internally consistent', () => {
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   assert.match(result.stdout, /0\.2\.2-alpha\.2/);
   assert.match(result.stdout, /0\.2\.3-alpha\.4/);
+  assert.match(result.stdout, /0\.3\.0-rc\.1/);
 });
