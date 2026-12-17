@@ -20,7 +20,7 @@ A DSH plugin that suggests the next user prompt after a completed answer in the 
 
 ## Compatibility
 
-- DSH `>=0.2.1-rc.3 <0.2.2-alpha.0 || >=0.2.2-alpha.2 <0.2.3-0 || >=0.2.3-alpha.4 <0.2.4-0 || >=0.3.0-rc.1 <0.3.1-0` (verified: `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.2`, `0.2.3-alpha.4`, `0.3.0-rc.1`), Node.js >= 22 (DSH `0.2.3-alpha.4` and `0.3.0-rc.1` require Node.js `^24.22.3 || >=26.13.1`). Verification for `0.2.2-alpha.2` and `0.2.3+` / `0.3.0+` runs on Node 24.
+- DSH `>=0.2.1-rc.3 <0.2.2-alpha.0 || >=0.2.2-alpha.2 <0.2.3-0 || >=0.2.3-alpha.4 <0.2.4-0 || >=0.3.0-rc.1 <0.3.1-0` (verified: `0.2.1-rc.3`, `0.2.1-rc.4`, `0.2.2-alpha.2`, `0.2.3-alpha.4`, `0.3.0-rc.1`, `0.3.0-rc.3`), Node.js >= 22 (DSH `0.2.3-alpha.4` and `0.3.0-rc.1` require Node.js `^24.22.3 || >=26.13.1`). Verification for `0.2.2-alpha.2` and `0.2.3+` / `0.3.0+` runs on Node 24.
 - Verified exact DSH versions are listed in [`verification/dsh-versions.json`](https://github.com/catwithoutear/dsh-prompt-assist/blob/main/verification/dsh-versions.json) and exercised by [`verification/`](https://github.com/catwithoutear/dsh-prompt-assist/blob/main/verification/README.md). The accepted range and that list must stay in sync; a newer release inside the range is not supported until its matrix run is green.
 - Disable `dsh-prompt-history` before enabling this plugin. Running both creates duplicate keyboard listeners and overlapping previews.
 - By default the plugin uses the session model and consumes its quota; a configured auxiliary model consumes that model's quota. The plugin adds no credentials of its own.
