@@ -53,12 +53,15 @@ jobs:
           npm publish --access public --tag "$tag"
 
       - name: Notify catwithoutear/dsh-plugins index
-        if: env.PLUGIN_INDEX_DISPATCH_TOKEN != ''
         env:
           PLUGIN_INDEX_DISPATCH_TOKEN: ${{ secrets.PLUGIN_INDEX_DISPATCH_TOKEN }}
         run: |
           node - <<'NODE'
           (async () => {
+            if (!process.env.PLUGIN_INDEX_DISPATCH_TOKEN) {
+              console.log('PLUGIN_INDEX_DISPATCH_TOKEN not set; skipping catwithoutear/dsh-plugins index dispatch.');
+              return;
+            }
             const { execFileSync } = require('node:child_process');
             const fs = require('node:fs');
             const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
