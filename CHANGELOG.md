@@ -4,9 +4,19 @@ All notable changes to this plugin are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-25
+
+Patch release fixing client-side locale cleanup during in-page DSH plugin synchronization and updating the automated `catwithoutear/dsh-plugins` release index dispatch payload.
+
 ### Fixed
 
 - **Client plugin hot-sync failed with `locale namespace "local-prompt-assist" already has locale "zh"` (client lifecycle).** Wrapped both `zh` and `en` `ctx.locale.register(...)` calls in `ctx.effect(...)` so unloading the plugin during in-page plugin synchronization removes its locale dictionaries before the next activation. Affected versions: `<= 1.4.0` on DSH `0.3.x`.
+
+### Upgrade note
+
+Update `@catwithoutear/dsh-prompt-assist` to `1.4.1` and refresh the browser page (or restart DSH Desktop once if the older `1.4.0` client bundle is currently loaded in the page). No Host code, `Config` schema, RPC contract, or prompt bytes changed from `1.4.0`.
+
+Versioning: patch — fixes a client lifecycle defect without changing the public API, `Config` schema, or supported DSH range.
 
 ## [1.4.0] - 2026-12-13
 
