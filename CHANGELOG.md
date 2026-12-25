@@ -4,6 +4,10 @@ All notable changes to this plugin are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Fixed
+
+- **Client plugin hot-sync failed with `locale namespace "local-prompt-assist" already has locale "zh"` (client lifecycle).** Wrapped both `zh` and `en` `ctx.locale.register(...)` calls in `ctx.effect(...)` so unloading the plugin during in-page plugin synchronization removes its locale dictionaries before the next activation. Affected versions: `<= 1.4.0` on DSH `0.3.x`.
+
 ## [1.4.0] - 2026-12-13
 
 Adds verified compatibility support for DeepSeek Harness `0.3.0-rc.1`, migrates Host session projection reads off the deprecated `sessionProjections.stateOf` facade, and upgrades scheduled DSH version tracking into an automated Docker + Playwright verification and Pull Request pipeline.
