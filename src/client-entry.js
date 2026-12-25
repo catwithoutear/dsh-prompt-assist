@@ -1200,7 +1200,7 @@ function makeClient(React) {
         unset: field => form.unset(field),
       };
       shortcuts = ctx.shortcuts;
-      ctx.locale.register(NS, 'zh', {
+      ctx.effect(() => ctx.locale.register(NS, 'zh', {
         'preview.label': '下一句建议', 'preview.accept': 'Tab 采纳 · Esc 忽略', 'preview.pending': '正在用当前会话模型生成建议…',
         'command.predict': '触发提示词预测', 'command.toggle': '切换自动提示词预测',
         'dock.continuation': '续写', 'dock.hint': 'Tab 插入 · Esc 忽略', 'dock.pending': '正在生成…',
@@ -1274,8 +1274,8 @@ function makeClient(React) {
         'notice.auto-on': '自动提示词预测已开启。', 'notice.auto-off': '自动提示词预测已关闭。',
         'error.predict-failed': '提示词预测失败，请重试或检查设置。',
         'error.fragment-invalid': '当前方向或风格已失效，请到设置页重新选择。',
-      });
-      ctx.locale.register(NS, 'en', {
+      }), 'prompt-assist: locale (zh)');
+      ctx.effect(() => ctx.locale.register(NS, 'en', {
         'preview.label': 'Suggested next prompt', 'preview.accept': 'Tab to accept · Esc to dismiss',
         'preview.pending': 'Generating with the session’s model…',
         'command.predict': 'Trigger prompt prediction', 'command.toggle': 'Toggle automatic prompt prediction',
@@ -1358,7 +1358,7 @@ function makeClient(React) {
         'notice.auto-on': 'Automatic prompt prediction is on.', 'notice.auto-off': 'Automatic prompt prediction is off.',
         'error.predict-failed': 'Prompt prediction failed. Try again or check the settings.',
         'error.fragment-invalid': 'The selected guidance or style is unavailable. Pick another one in the settings.',
-      });
+      }), 'prompt-assist: locale (en)');
       ctx.effect(() => installStyles(), 'prompt-assist: styles');
       ctx.effect(() => () => { bridge = undefined; configForm = undefined; shortcuts = undefined; notifyBridge(); });
       ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
