@@ -397,7 +397,7 @@ function makeClient(React) {
 .dsh-pa-var:hover{color:var(--dsw-alias-brand-primary,#4d6bfe)}
 .dsh-pa-discard{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;
   border:.5px solid var(--dsw-alias-border-l2,rgba(127,127,127,.2))}
-.dsh-pa-view{box-sizing:border-box;height:100%;overflow:auto;padding:26px 32px 40px}
+.dsh-pa-view{box-sizing:border-box;height:100%;overflow:auto;padding:26px 32px 180px;scroll-padding-bottom:180px}
 `;
   const STYLE_ID = 'dsh-prompt-assist-styles';
   /** Mount the plugin stylesheet once at apply time; settings render without a composer overlay. */
