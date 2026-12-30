@@ -160,3 +160,12 @@ test('client apply cleans up registered locale dictionaries if a later async mou
   await assert.doesNotReject(() => plugin.apply(retryCtx));
   retryCtx.disposeAll();
 });
+
+test('conversation PromptAssistView reserves bottom clearance above the floating composer card', async () => {
+  const source = await readFile(CLIENT_BUNDLE, 'utf8');
+  const rule = source.match(/\.dsh-pa-view\{[^}]+\}/)?.[0] ?? '';
+  assert.ok(rule, 'built lib/client.js must include .dsh-pa-view rule');
+  const paddingMatch = rule.match(/padding:\s*26px\s+32px\s+(\d+)px/);
+  assert.ok(paddingMatch && Number(paddingMatch[1]) >= 160, `expected >=160px bottom padding, got: ${rule}`);
+  assert.match(rule, /scroll-padding-bottom:\s*\d+px/);
+});
